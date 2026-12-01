@@ -7,3 +7,4 @@ docs/index.html
 src/test/fixtures/
 # issue-resolver tooling state — gitignored via .git/info/exclude, not tracked.
 .gitissue/
+.idd/
