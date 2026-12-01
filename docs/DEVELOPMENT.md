@@ -69,8 +69,8 @@ npx tsc --noEmit -p tsconfig.webview.json  # webview (webview/)
 
 `package.json` pins `prettier` to `3.8.5` with no range operator — deliberately, because every newer release corrupts markdown this repository cares about (issue #160):
 
-- **3.9.x rewrites single-dollar inline KaTeX math.** `npm run format` turns `$\alpha^*$ and $\beta^*$` into `$\alpha^_$ and $\beta^_$` and `$\hat{x}_i$` into `$\hat{x}\_i$` — the formatter treats the math as ordinary markdown emphasis/underscores and destroys it. Verified still present in **3.9.9**, **3.9.10**, and **3.10.1** (the latest release at the time of the pin), so 3.10.x is not an upgrade path either.
-- **3.9.8 additionally reintroduces upstream prettier/prettier#20135**: ordinary dollar text across code spans loses its spacing — `plus \`$BAR\` from \`c.sh\`` comes out as `plus \`$BAR\`from\`c.sh\``.
+- **3.9.0–3.9.8 hit upstream prettier/prettier#20135**: ordinary dollar text across code spans loses its spacing — `plus \`$BAR\` from \`c.sh\`` comes out as `plus \`$BAR\`from\`c.sh\``.
+- **3.9.9 fixed that ordinary-dollar regression but introduced the single-dollar inline KaTeX rewrite.** `npm run format` turns `$\alpha^*$ and $\beta^*$` into `$\alpha^_$ and $\beta^_$` and `$\hat{x}_i$` into `$\hat{x}\_i$` — the formatter treats the math as ordinary markdown emphasis/underscores and destroys it. Verified still present in **3.9.9**, **3.9.10**, and **3.10.1** (the latest release at the time of the pin), so 3.10.x is not an upgrade path either.
 - The whole 3.9.0–3.9.9 range is inside the security advisory **GHSA-4cm8-f57v-mqm6**.
 
 Prettier 3.8.5 is the newest release that preserves both inputs byte-for-byte and sits outside the advisory's affected range. `npm run check:docs` (which CI runs) executes both probes against the locally installed Prettier, so any Dependabot or manual bump that reintroduces either corruption fails CI before it can reformat the docs — review such PRs by running the probes, not by merging green-looking metadata.
