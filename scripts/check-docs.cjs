@@ -13,11 +13,17 @@
  *    extension-host table for `src/`, the webview table for `webview/` —
  *    so the architecture doc can never silently drift behind the tree (issue
  *    #79).
+ * 4. The installed Prettier leaves both dollar-sign markdown probes
+ *    byte-for-byte unchanged: single-dollar inline KaTeX math (rewritten by
+ *    Prettier 3.9.x, issue #160) and ordinary shell-dollar text across code
+ *    spans (upstream prettier/prettier#20135). Prettier is pinned to 3.8.5
+ *    because it is the newest version passing both probes — see
+ *    docs/DEVELOPMENT.md for the upgrade conditions.
  */
 
 const fs = require('fs');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execSync, execFileSync } = require('child_process');
 
 const root = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -103,6 +109,50 @@ for (const file of trackedFiles) {
   const inTable = section.some((line) => line.includes('|') && line.includes(file));
   if (!inTable) {
     failures.push(`docs/ARCHITECTURE.md file tables omit ${file}`);
+  }
+}
+
+// --- 4. Installed Prettier preserves dollar-sign markdown byte-for-byte ---
+
+// Runs the locally installed Prettier CLI through stdin, exactly as
+// `npm run format` invokes it (the repo `.prettierrc` is picked up from the
+// cwd), so a version bump that reintroduces either rewriting failure breaks
+// this check in CI before it can reformat the docs.
+const prettierBin = path.join(root, 'node_modules', 'prettier', 'bin', 'prettier.cjs');
+const formatMarkdown = (input) =>
+  execFileSync(process.execPath, [prettierBin, '--stdin-filepath', 'probe.md'], {
+    cwd: root,
+    encoding: 'utf8',
+    input,
+  });
+
+const dollarProbes = [
+  {
+    name: 'inline KaTeX math (issue #160)',
+    input: '$\\alpha^*$ and $\\beta^*$\n\n**$\\hat{x}_i$ and $\\hat{y}_j$**\n',
+  },
+  {
+    name: 'ordinary shell-dollar text (prettier/prettier#20135)',
+    input:
+      '**Uses $FOO** from `a.sh` and `b.sh`, plus `$BAR` from `c.sh`, ' +
+      'before anything else runs here.\n',
+  },
+];
+
+for (const probe of dollarProbes) {
+  let output;
+  try {
+    output = formatMarkdown(probe.input);
+  } catch (error) {
+    failures.push(`prettier probe for ${probe.name} failed to run: ${error.message}`);
+    continue;
+  }
+  if (output !== probe.input) {
+    failures.push(
+      `installed prettier rewrites ${probe.name} — output must equal input byte-for-byte\n` +
+        `    input:  ${JSON.stringify(probe.input)}\n` +
+        `    output: ${JSON.stringify(output)}`
+    );
   }
 }
 
