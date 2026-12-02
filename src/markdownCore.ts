@@ -47,7 +47,6 @@ export function createMarkdownIt(
   config: MarkdownCoreConfig,
   hooks: MarkdownCoreHooks = {}
 ): MarkdownItInstance {
-  const resolveImageSrc = hooks.resolveImageSrc ?? ((src: string) => src);
   const md = new MarkdownIt({
     html: true,
     linkify: true,
@@ -72,7 +71,7 @@ export function createMarkdownIt(
   }
 
   // Image rendering (local-image resolution + raw-HTML img rewrite)
-  addImageSupport(md, resolveImageSrc, hooks.decorateImageToken);
+  addImageSupport(md, hooks.resolveImageSrc, hooks.decorateImageToken);
 
   return md;
 }
@@ -348,7 +347,7 @@ function addBlockMathRenderer(md: MarkdownItInstance): void {
 
 function addImageSupport(
   md: MarkdownItInstance,
-  resolveImageSrc: (src: string) => string,
+  resolveImageSrc: ((src: string) => string) | undefined,
   decorateImageToken?: (token: Token) => void
 ): void {
   const defaultImageRender: RendererRule =
@@ -362,6 +361,7 @@ function addImageSupport(
     const srcAttr = token.attrGet('src');
     const src = typeof srcAttr === 'string' ? srcAttr : '';
     const alt = token.content || '';
+    const resolvedSrc = resolveImageSrc ? resolveDecodedImageSrc(src, resolveImageSrc) : src;
 
     // Handle excalidraw files
     if (
@@ -369,12 +369,10 @@ function addImageSupport(
       src.endsWith('.excalidraw.png') ||
       src.endsWith('.excalidraw.svg')
     ) {
-      const resolvedSrc = resolveImageSrc(src);
-      return `<div class="excalidraw-container"><img src="${resolvedSrc}" alt="${md.utils.escapeHtml(alt)}" class="excalidraw-diagram"></div>`;
+      return `<div class="excalidraw-container"><img src="${md.utils.escapeHtml(resolvedSrc)}" alt="${md.utils.escapeHtml(alt)}" class="excalidraw-diagram"></div>`;
     }
 
     // Resolve local image paths
-    const resolvedSrc = resolveImageSrc(src);
     token.attrSet('src', resolvedSrc);
     if (decorateImageToken) {
       decorateImageToken(token);
@@ -383,7 +381,24 @@ function addImageSupport(
     return defaultImageRender(tokens, idx, options, env, self);
   };
 
-  addRawHtmlImageRewrites(md, resolveImageSrc);
+  addRawHtmlImageRewrites(md, resolveImageSrc ?? ((raw: string) => raw));
+}
+
+// markdown-it percent-encodes a link destination ('<a a.png>' becomes
+// 'a%20a.png'), but a local path names a file as the author wrote it, so a
+// resolver hook gets it decoded exactly once. URLs with a scheme (http, data,
+// ...) keep their encoding. Without a hook the encoded src is left as is.
+function resolveDecodedImageSrc(src: string, resolveImageSrc: (src: string) => string): string {
+  if (/^[a-z][a-z0-9+.-]+:/i.test(src)) {
+    return resolveImageSrc(src);
+  }
+  let decoded = src;
+  try {
+    decoded = decodeURIComponent(src);
+  } catch {
+    // Not valid percent-encoding: resolve the src as written.
+  }
+  return resolveImageSrc(decoded);
 }
 
 // Raw-HTML image tags bypass the image rule above: they arrive as
