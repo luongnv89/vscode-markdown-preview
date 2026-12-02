@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Pin Prettier to exactly 3.8.5 so `npm run format` no longer rewrites single-dollar inline KaTeX math, with byte-for-byte regression probes for both inline math and ordinary dollar-sign prose running in CI (#160)
+
 ## [0.9.8] - 2026-10-19
 
 ### Changed
