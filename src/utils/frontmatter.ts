@@ -9,12 +9,12 @@ export interface FrontmatterResult {
 
 // The closing fence is a whole line: '---' optionally followed by spaces or
 // tabs, then a line break or the end of the document. '---x' or '----' is
-// body text, not a closer.
-const FRONTMATTER_RE = /^---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/;
+// body text, not a closer. CRLF line endings are accepted throughout.
+const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 
 // Source lines the matched block spans; the body starts on the next line.
 function countLines(block: string): number {
-  return block.split('\n').length - (block.endsWith('\n') ? 1 : 0);
+  return block.split(/\r?\n/).length - (block.endsWith('\n') ? 1 : 0);
 }
 
 function isUrl(value: string): boolean {
