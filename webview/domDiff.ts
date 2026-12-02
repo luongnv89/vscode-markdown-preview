@@ -75,11 +75,6 @@ export function applyBlockPatch(
   return patch;
 }
 
-/** Forget the recorded render — the next patch rebuilds wholesale. */
-export function resetBlockDiff(): void {
-  prevSignatures = [];
-}
-
 /**
  * Map nodes to their current top-level child of `container` (a <pre> that
  * was wrapped by a copy button resolves to its .code-block-wrapper).
