@@ -37,11 +37,11 @@ export interface MarkdownCoreHooks {
 // Matches a complete raw <img ...> tag: the attribute run accepts quoted
 // values, so a '>' inside quotes does not end the match early the way a
 // [^>] attribute run would.
-const RAW_HTML_IMAGE_TAG_PATTERN = /<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+export const RAW_HTML_IMAGE_TAG_PATTERN = /<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
 
 // Matches a quoted src attribute inside an already-isolated tag; the leading
 // boundary keeps lookalike attributes (data-src, srcset) from matching.
-const RAW_HTML_IMAGE_SRC_PATTERN = /(^|[\s/])(src\s*=\s*)(["'])(.*?)\3/i;
+export const RAW_HTML_IMAGE_SRC_PATTERN = /(^|[\s/])(src\s*=\s*)(["'])(.*?)\3/i;
 
 export function createMarkdownIt(
   config: MarkdownCoreConfig,

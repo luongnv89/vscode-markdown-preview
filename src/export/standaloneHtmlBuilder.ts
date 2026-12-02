@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { sanitizeExportHtml } from './htmlSanitizer';
+import { RAW_HTML_IMAGE_SRC_PATTERN, RAW_HTML_IMAGE_TAG_PATTERN } from '../markdownCore';
 import { escapeHtml } from '../utils/htmlEscape';
 import { getNonce, isPathInsideAny } from '../utils/uri';
 import { detectVendorNeeds, VendorFeatureFlags, VendorNeeds } from '../utils/vendorNeeds';
@@ -24,12 +25,6 @@ function buildExportContentSecurityPolicy(nonce: string): string {
     "form-action 'none'",
   ].join('; ');
 }
-
-// An <img> tag in the rendered document, and its src attribute inside one
-// isolated tag: the leading boundary keeps lookalikes (data-src) from
-// matching.
-const EXPORT_IMAGE_TAG_PATTERN = /<img\b[^>]*>/gi;
-const EXPORT_IMAGE_SRC_PATTERN = /(^|[\s/])(src\s*=\s*)(["'])([^"']*)\3/i;
 
 // Everything after the `<script nonce="...">` line of the render script —
 // hoisted out of buildForBrowser so the giant client-side template lives as a
@@ -460,10 +455,11 @@ ${sanitizedHtml}
     const roots = allowedRoots ?? this.getImageResourceRoots(documentUri);
     // The src is read and rewritten through the same boundary-anchored
     // pattern, so a lookalike attribute (data-src) is never the one read
-    // while the real src is the one rewritten.
+    // while the real src is the one rewritten. Both patterns read quoted
+    // values whole, so a path may hold the other quote character.
     const images: { offset: number; src: string }[] = [];
-    for (const match of html.matchAll(EXPORT_IMAGE_TAG_PATTERN)) {
-      const src = EXPORT_IMAGE_SRC_PATTERN.exec(match[0])?.[4];
+    for (const match of html.matchAll(RAW_HTML_IMAGE_TAG_PATTERN)) {
+      const src = RAW_HTML_IMAGE_SRC_PATTERN.exec(match[0])?.[4];
       if (src) {
         images.push({ offset: match.index ?? -1, src });
       }
@@ -472,13 +468,13 @@ ${sanitizedHtml}
     const { dataUriByOffset, refused } = await this.collectImageDataUris(images, docDir, roots);
 
     // Single pass: each matched tag rewrites only its own src attribute.
-    const result = html.replace(EXPORT_IMAGE_TAG_PATTERN, (tag: string, offset: number) => {
+    const result = html.replace(RAW_HTML_IMAGE_TAG_PATTERN, (tag: string, offset: number) => {
       const dataUri = dataUriByOffset.get(offset);
       if (dataUri === undefined) {
         return tag;
       }
       return tag.replace(
-        EXPORT_IMAGE_SRC_PATTERN,
+        RAW_HTML_IMAGE_SRC_PATTERN,
         (_m: string, boundary: string, name: string, quote: string) =>
           `${boundary}${name}${quote}${dataUri}${quote}`
       );
