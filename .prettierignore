@@ -5,6 +5,8 @@ package-lock.json
 docs/index.html
 # Golden-test fixtures are byte-exact inputs/outputs — never reformatted.
 src/test/fixtures/
+# Frozen benchmark inputs are hashed byte-for-byte — never reformatted.
+bench/inputs/
 # issue-resolver tooling state — gitignored via .git/info/exclude, not tracked.
 .gitissue/
 .idd/
