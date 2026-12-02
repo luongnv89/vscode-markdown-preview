@@ -29,3 +29,9 @@ test-sample.pdf
 package-lock.json
 docs/**
 scripts/**
+bench/**
+AGENTS.md
+CLAUDE.md
+MAJORS.md
+.pre-commit-config.yaml
+.prettierignore
