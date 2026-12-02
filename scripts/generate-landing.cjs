@@ -287,12 +287,28 @@ async function emitLandingAssets(needs, jsonLd) {
   }
   for (const dir of plan.dirs) {
     try {
-      await fs.cp(path.join(vendorDir, dir), path.join(assetsDir, dir), { recursive: true });
+      await copyDirConcurrently(path.join(vendorDir, dir), path.join(assetsDir, dir));
     } catch (err) {
       warnMissingAsset(`${dir}/`, err);
     }
   }
   return emitted;
+}
+
+// Copies a vendor directory with every file copy in flight at once: fs.cp
+// walks KaTeX's ~60 font files one await at a time, which was the
+// generator's largest I/O wait. Nested directories (none today) still go
+// through fs.cp, so the copied tree is the same.
+async function copyDirConcurrently(src, dest) {
+  const entries = await fs.readdir(src, { withFileTypes: true });
+  await fs.mkdir(dest, { recursive: true });
+  await Promise.all(
+    entries.map((entry) => {
+      const from = path.join(src, entry.name);
+      const to = path.join(dest, entry.name);
+      return entry.isDirectory() ? fs.cp(from, to, { recursive: true }) : fs.copyFile(from, to);
+    })
+  );
 }
 
 // The values the <head> metadata derives from frontmatter and the built
