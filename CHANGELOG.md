@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Front matter whose closing `---` line has trailing text (`---x`, `----`) no longer ends the block early, so `data-line` values, scroll sync and checkbox toggles point at the right source lines (#163)
+- Front matter is detected in files with Windows (CRLF) line endings instead of showing as body text (#163)
+- Local images whose paths contain spaces or non-ASCII characters reach the image resolver decoded, so they load in the preview and in exports (#163)
+- Task checkboxes in ordered lists (`1. [ ]`, `2) [ ]`) can be toggled from the preview (#163)
+- HTML export embeds images whose path contains a quote character, and embeds the tag's own `src` when the tag also has a `data-src` (#163)
+- Scroll sync ignores out-of-order `data-line` anchors (for example from raw HTML) instead of jumping to the wrong position (#163)
+- Files and folders whose names start with `..` (such as `..notes`) are no longer treated as outside the workspace (#163)
+- `install.sh` requires Node.js 24, matching `engines.node`, instead of accepting Node 18 and later (#163)
 - Pin Prettier to exactly 3.8.5 so `npm run format` no longer rewrites single-dollar inline KaTeX math, with byte-for-byte regression probes for both inline math and ordinary dollar-sign prose running in CI (#160)
 
 ## [0.9.8] - 2026-10-19
