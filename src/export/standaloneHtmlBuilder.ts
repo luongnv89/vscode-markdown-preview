@@ -25,6 +25,12 @@ function buildExportContentSecurityPolicy(nonce: string): string {
   ].join('; ');
 }
 
+// An <img> tag in the rendered document, and its src attribute inside one
+// isolated tag: the leading boundary keeps lookalikes (data-src) from
+// matching.
+const EXPORT_IMAGE_TAG_PATTERN = /<img\b[^>]*>/gi;
+const EXPORT_IMAGE_SRC_PATTERN = /(^|[\s/])(src\s*=\s*)(["'])([^"']*)\3/i;
+
 // Everything after the `<script nonce="...">` line of the render script —
 // hoisted out of buildForBrowser so the giant client-side template lives as a
 // module constant. Concatenated at the call site, so the emitted markup is
@@ -452,20 +458,29 @@ ${sanitizedHtml}
   ): Promise<string> {
     const docDir = path.dirname(documentUri.fsPath);
     const roots = allowedRoots ?? this.getImageResourceRoots(documentUri);
-    const imgRegex = /<img\s+[^>]*src=["']([^"']+)["'][^>]*>/g;
-    const matches = [...html.matchAll(imgRegex)];
+    // The src is read and rewritten through the same boundary-anchored
+    // pattern, so a lookalike attribute (data-src) is never the one read
+    // while the real src is the one rewritten.
+    const images: { offset: number; src: string }[] = [];
+    for (const match of html.matchAll(EXPORT_IMAGE_TAG_PATTERN)) {
+      const src = EXPORT_IMAGE_SRC_PATTERN.exec(match[0])?.[4];
+      if (src) {
+        images.push({ offset: match.index ?? -1, src });
+      }
+    }
 
-    const { dataUriByOffset, refused } = await this.collectImageDataUris(matches, docDir, roots);
+    const { dataUriByOffset, refused } = await this.collectImageDataUris(images, docDir, roots);
 
     // Single pass: each matched tag rewrites only its own src attribute.
-    const result = html.replace(imgRegex, (tag: string, _src: string, offset: number) => {
+    const result = html.replace(EXPORT_IMAGE_TAG_PATTERN, (tag: string, offset: number) => {
       const dataUri = dataUriByOffset.get(offset);
       if (dataUri === undefined) {
         return tag;
       }
       return tag.replace(
-        /(\ssrc=)(["'])[^"']*\2/,
-        (_m: string, prefix: string, quote: string) => `${prefix}${quote}${dataUri}${quote}`
+        EXPORT_IMAGE_SRC_PATTERN,
+        (_m: string, boundary: string, name: string, quote: string) =>
+          `${boundary}${name}${quote}${dataUri}${quote}`
       );
     });
 
@@ -478,15 +493,13 @@ ${sanitizedHtml}
   // needle: it can repeat across tags or appear in prose, and the first
   // textual occurrence is not necessarily the tag that produced it.
   private async collectImageDataUris(
-    matches: RegExpMatchArray[],
+    images: { offset: number; src: string }[],
     docDir: string,
     roots: string[]
   ): Promise<{ dataUriByOffset: Map<number, string>; refused: string[] }> {
     const dataUriByOffset = new Map<number, string>();
     const refused: string[] = [];
-    for (const match of matches) {
-      const src = match[1];
-
+    for (const { offset, src } of images) {
       // Skip data URIs and HTTP URLs
       if (src.startsWith('data:') || /^https?:\/\//.test(src)) {
         continue;
@@ -507,7 +520,7 @@ ${sanitizedHtml}
         const ext = path.extname(filePath).slice(1).toLowerCase();
         const mimeType = this.getImageMimeType(ext);
         const base64 = imageData.toString('base64');
-        dataUriByOffset.set(match.index ?? -1, `data:${mimeType};base64,${base64}`);
+        dataUriByOffset.set(offset, `data:${mimeType};base64,${base64}`);
       } catch {
         // Image not found, leave original src
       }
