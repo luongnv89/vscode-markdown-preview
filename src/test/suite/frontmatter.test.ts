@@ -59,15 +59,12 @@ suite('parseFrontmatter', () => {
     assert.strictEqual(result.body, 'Body.\n');
   });
 
-  test('characterization: CRLF line endings are not recognized as front matter', () => {
-    // The block regex requires a bare \n after each ---, so CRLF documents
-    // currently fall through untouched. Pins current behavior (path/format
-    // boundary defect surface) — revisit if the parser learns CRLF.
+  test('recognizes front matter with CRLF line endings', () => {
     const content = '---\r\ntitle: Hi\r\n---\r\nBody.\r\n';
     const result = parseFrontmatter(content);
-    assert.strictEqual(result.frontmatter, null);
-    assert.strictEqual(result.body, content);
-    assert.strictEqual(result.linesConsumed, 0);
+    assert.deepStrictEqual(result.frontmatter, { title: 'Hi' });
+    assert.strictEqual(result.body, 'Body.\r\n');
+    assert.strictEqual(result.linesConsumed, 3);
   });
 
   test('does not match a block that is not at the start of the document', () => {

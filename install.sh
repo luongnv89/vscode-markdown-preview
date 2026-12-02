@@ -14,7 +14,7 @@ REPO_OWNER="luongnv89"
 REPO_NAME="vscode-markdown-preview"
 DEFAULT_BRANCH="main"
 REPO_URL="https://github.com/${REPO_OWNER}/${REPO_NAME}.git"
-MIN_NODE_VERSION=18
+MIN_NODE_VERSION=24  # keep in step with engines.node in package.json
 MIN_VSCODE_VERSION="1.85.0"
 
 # --- Color Output ---
@@ -358,4 +358,8 @@ main() {
     printf "\n"
 }
 
-main "$@"
+# Run only when executed or piped to bash, not when sourced. BASH_SOURCE is
+# unset when the script arrives on stdin (curl | bash), hence the fallback.
+if [[ "${BASH_SOURCE[0]:-$0}" == "$0" ]]; then
+    main "$@"
+fi

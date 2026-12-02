@@ -10,7 +10,9 @@ export async function toggleCheckbox(
   }
 
   const lineText = document.lineAt(line).text;
-  const checkboxRegex = /^(\s*[-*+]\s*\[)([ xX])(\])/;
+  // Bullet ('-', '*', '+') or ordered ('1.', '2)') task items: the renderer
+  // draws checkboxes for both, so both must toggle.
+  const checkboxRegex = /^(\s*(?:[-*+]\s*|\d{1,9}[.)]\s+)\[)([ xX])(\])/;
   const match = lineText.match(checkboxRegex);
 
   if (!match) {

@@ -8,11 +8,15 @@ import * as path from 'path';
  * (`/home/u/notes-private` vs base `/home/u/notes`) resolves to `../...` and is
  * rejected, as is any result that is absolute (different drive/root). A plain
  * `startsWith` check is NOT a containment check — it admits sibling-prefix
- * escapes.
+ * escapes. Only a leading '..' segment means "outside": a child named
+ * '..a' or '...' is inside.
  */
 export function isPathInside(candidatePath: string, rootPath: string): boolean {
   const relative = path.relative(rootPath, candidatePath);
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative));
+  return (
+    relative === '' ||
+    (relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative))
+  );
 }
 
 /** True when `candidatePath` is inside at least one of `rootPaths`. */

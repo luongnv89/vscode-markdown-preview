@@ -50,7 +50,9 @@ function ensureLineObserver(): IntersectionObserver | null {
 // and reconcile observer registrations with what was added or removed.
 export function refreshScrollAnchors(container?: HTMLElement | null): void {
   const root: ParentNode = container ?? document;
-  const next = Array.from(root.querySelectorAll<HTMLElement>('.code-line[data-line]'));
+  const next = orderedAnchors(
+    Array.from(root.querySelectorAll<HTMLElement>('.code-line[data-line]'))
+  );
   const nextSet = new Set(next);
 
   const observer = ensureLineObserver();
@@ -75,11 +77,53 @@ export function refreshScrollAnchors(container?: HTMLElement | null): void {
   lineElementSet = nextSet;
 }
 
+// Raw HTML can carry its own data-line, so DOM order is not always source
+// order (a raw data-line="3" before a heading on line 2). scrollToLine and
+// getLineAtScrollPosition walk the anchors assuming non-decreasing lines, so
+// the cache keeps the longest non-decreasing run of anchors in DOM order —
+// dropping as few out-of-order ones as possible, and preferring the smaller
+// line on ties ([3, 2] keeps 2) — and skips anchors whose data-line is not a
+// number. Equal lines (a list item and its paragraph) are all kept.
+function orderedAnchors(elements: HTMLElement[]): HTMLElement[] {
+  const anchors: { element: HTMLElement; line: number }[] = [];
+  for (const element of elements) {
+    const line = parseInt(element.getAttribute('data-line') || '0', 10);
+    if (Number.isFinite(line)) {
+      anchors.push({ element, line });
+    }
+  }
+  // tails[k]: the anchor ending the best run of length k + 1 found so far;
+  // previous[i]: the anchor before i in the run that ends at i.
+  const tails: number[] = [];
+  const previous: number[] = [];
+  for (let i = 0; i < anchors.length; i++) {
+    let lo = 0;
+    let hi = tails.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (anchors[tails[mid]].line <= anchors[i].line) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    previous[i] = lo > 0 ? tails[lo - 1] : -1;
+    tails[lo] = i;
+  }
+  const kept: HTMLElement[] = [];
+  for (let i = tails.length > 0 ? tails[tails.length - 1] : -1; i >= 0; i = previous[i]) {
+    kept.push(anchors[i].element);
+  }
+  return kept.reverse();
+}
+
 // The cached list, lazily populated for callers that scroll before the
 // first refresh (and for environments where refreshScrollAnchors never ran).
 function getLineElements(): HTMLElement[] {
   if (lineElements.length === 0) {
-    lineElements = Array.from(document.querySelectorAll<HTMLElement>('.code-line[data-line]'));
+    lineElements = orderedAnchors(
+      Array.from(document.querySelectorAll<HTMLElement>('.code-line[data-line]'))
+    );
     lineElementSet = new Set(lineElements);
   }
   return lineElements;

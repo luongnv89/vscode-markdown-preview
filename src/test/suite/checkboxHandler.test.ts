@@ -45,11 +45,17 @@ suite('toggleCheckbox', () => {
     assert.strictEqual(await toggleCheckbox(doc, 99, true), false);
   });
 
-  test('characterization: numbered-list items are not matched', async () => {
-    // The regex anchors on a bullet marker (-, *, +), so "1. [ ]" is not a
-    // checkbox under current behavior.
-    const doc = await openMarkdown('1. [ ] numbered\n');
+  test('toggles numbered-list items with . and ) markers', async () => {
+    const doc = await openMarkdown('1. [ ] numbered\n2) [x] paren\n');
+    assert.strictEqual(await toggleCheckbox(doc, 0, true), true);
+    assert.strictEqual(await toggleCheckbox(doc, 1, false), true);
+    assert.strictEqual(doc.lineAt(0).text, '1. [x] numbered');
+    assert.strictEqual(doc.lineAt(1).text, '2) [ ] paren');
+  });
+
+  test('returns false for a number without a list marker', async () => {
+    const doc = await openMarkdown('1 [ ] not a list\n');
     assert.strictEqual(await toggleCheckbox(doc, 0, true), false);
-    assert.strictEqual(doc.lineAt(0).text, '1. [ ] numbered');
+    assert.strictEqual(doc.lineAt(0).text, '1 [ ] not a list');
   });
 });
