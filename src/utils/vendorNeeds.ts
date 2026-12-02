@@ -16,7 +16,6 @@ export type VendorFeatureFlags = Partial<
 >;
 
 export const ALL_VENDOR_NEEDS: VendorNeeds = { math: true, mermaid: true, excalidraw: true };
-export const NO_VENDOR_NEEDS: VendorNeeds = { math: false, mermaid: false, excalidraw: false };
 
 /**
  * Detect which vendor runtimes the rendered markup references. The match
