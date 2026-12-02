@@ -7,7 +7,15 @@ export interface FrontmatterResult {
   linesConsumed: number;
 }
 
-const FRONTMATTER_RE = /^---\n([\s\S]*?)\n---\n?/;
+// The closing fence is a whole line: '---' optionally followed by spaces or
+// tabs, then a line break or the end of the document. '---x' or '----' is
+// body text, not a closer.
+const FRONTMATTER_RE = /^---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/;
+
+// Source lines the matched block spans; the body starts on the next line.
+function countLines(block: string): number {
+  return block.split('\n').length - (block.endsWith('\n') ? 1 : 0);
+}
 
 function isUrl(value: string): boolean {
   return /^https?:\/\//.test(value);
@@ -48,19 +56,17 @@ export function parseFrontmatter(content: string): FrontmatterResult {
   }
 
   const raw = match[1].trim();
+  const linesConsumed = countLines(match[0]);
   if (!raw) {
     // Empty frontmatter block (---\n---)
-    const linesConsumed = match[0].split('\n').length - (match[0].endsWith('\n') ? 1 : 0);
     return { frontmatter: null, body: content.slice(match[0].length), linesConsumed };
   }
 
   try {
     const parsed = YAML.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) {
-      const linesConsumed = match[0].split('\n').length - (match[0].endsWith('\n') ? 1 : 0);
       return { frontmatter: null, body: content.slice(match[0].length), linesConsumed };
     }
-    const linesConsumed = match[0].split('\n').length - (match[0].endsWith('\n') ? 1 : 0);
     return {
       frontmatter: parsed as Record<string, unknown>,
       body: content.slice(match[0].length),
@@ -68,7 +74,6 @@ export function parseFrontmatter(content: string): FrontmatterResult {
     };
   } catch {
     // Malformed YAML — strip the block, skip card
-    const linesConsumed = match[0].split('\n').length - (match[0].endsWith('\n') ? 1 : 0);
     return { frontmatter: null, body: content.slice(match[0].length), linesConsumed };
   }
 }
