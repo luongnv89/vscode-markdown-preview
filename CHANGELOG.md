@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.9] - 2026-12-02
+
 ### Fixed
 
 - Front matter whose closing `---` line has trailing text (`---x`, `----`) no longer ends the block early, so `data-line` values, scroll sync and checkbox toggles point at the right source lines (#163)
@@ -18,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Files and folders whose names start with `..` (such as `..notes`) are no longer treated as outside the workspace (#163)
 - `install.sh` requires Node.js 24, matching `engines.node`, instead of accepting Node 18 and later (#163)
 - Pin Prettier to exactly 3.8.5 so `npm run format` no longer rewrites single-dollar inline KaTeX math, with byte-for-byte regression probes for both inline math and ordinary dollar-sign prose running in CI (#160)
+
+### Changed
+
+- Bundled dependencies updated: KaTeX 0.19.0, puppeteer-core 25.14.0 (PDF export) and jsdom 30.1.3 (HTML export) (#146, #155, #159)
 
 ## [0.9.8] - 2026-10-19
 
